@@ -238,6 +238,7 @@ Item {
                     objectName: "folderGlyph"
                     name: tile.folderGlyph
                     size: 26
+                    scaled: false
                     color: theme.secondaryForeground
                 }
             }

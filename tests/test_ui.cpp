@@ -3022,11 +3022,18 @@ private slots:
             QVERIFY(QDir(home.path()).mkpath(name));
         write(home.filePath(".config/user-dirs.dirs"), "XDG_PICTURES_DIR=\"$HOME/Album\"\n");
 
+        QVERIFY(QDir(home.path()).mkpath(".theme/theme"));
+        write(home.filePath(".theme/theme/shell.toml"), "[font]\nbase-size = 18\n");
+
         Places places;
         Backend backend(home.path());
         backend.navigate(home.path());
         QTRY_COMPARE(backend.folder()->rowCount(), 3);
-        Theme theme(home.filePath("theme"));
+        const QFont oldFont = QGuiApplication::font();
+        const auto restoreFont = qScopeGuard([&] { QGuiApplication::setFont(oldFont); });
+        Theme theme(home.filePath(".theme"));
+        theme.followSystemFont();
+        QCOMPARE(theme.textScale(), 1.5);
         FileOps fileOps;
         QQmlEngine engine;
         engine.rootContext()->setContextProperty("backend", &backend);
@@ -3054,6 +3061,8 @@ private slots:
         QCOMPARE(tileAt(0)->property("path").toString(), home.filePath("Album"));
         QTRY_VERIFY(glyphOf(0));
         QCOMPARE(glyphOf(0)->property("name").toString(), QString("pictures"));
+        // The tile already scales its art with the text size.
+        QCOMPARE(glyphOf(0)->property("effectiveSize"), glyphOf(0)->property("size"));
         QTRY_VERIFY(glyphOf(1));
         QCOMPARE(glyphOf(1)->property("name").toString(), QString("documents"));
         QCOMPARE(tileAt(2)->property("path").toString(), home.filePath("Pictures"));
